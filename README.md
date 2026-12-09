@@ -26,8 +26,44 @@ semantics.
 
 ## Example Scroll & Output
 
-The complete [example scroll](examples/treasure.arrr) produces this
-[rendered chart](examples/treasure.out). Run it locally with:
+The complete [example scroll](examples/treasure.arrr)
+```Souls of the dead tell that this place is treacherous.
+Land on the west shore of "Isla de Muerta" and begin your search.
+March 5 paces east to find "Mount Ignis" from there
+the "Lone Palm" lies 2 paces north,
+the "Skull Rock" lies 1 pace south and 1 pace east.
+March 4 paces east to find "Jaguar Temple" from there
+the "Sunken Altar" lies 2 paces north.
+March 3 paces south and 3 paces east.
+X marks the spot!
+```
+ produces this
+[rendered chart](examples/treasure.out).
+```
+    ISLA DE MUERTA
++-------------------+
+|~~~~~~~~~~~~~~~~~~~|
+|~~~~~~~~~~~~~~~~~~~|
+|~~...............~~|
+|~~...............~~|
+|~~.....T...&.....~~|
+|~~...............~~|
+|~~@----^---#.....~~|
+|~~......H..|.....~~|
+|~~.........|.....~~|
+|~~.........---X..~~|
+|~~...............~~|
+|~~...............~~|
+|~~~~~~~~~~~~~~~~~~~|
+|~~~~~~~~~~~~~~~~~~~|
++-------------------+
+Legend:
+  ~  Sea              .  Sand             @  West Shore
+  ^  Mount Ignis      T  Lone Palm        H  Skull Rock
+  #  Jaguar Temple    &  Sunken Altar     -  Trail (-/|)
+  X  Treasure
+```
+Run it locally with:
 
 ```bash
 cargo run -- examples/treasure.arrr
