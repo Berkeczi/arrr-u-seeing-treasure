@@ -1,3 +1,5 @@
+use std::fmt::Write;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Direction {
     North,
@@ -114,4 +116,118 @@ pub struct Program {
     pub waypoints: Vec<WaypointBlock>,
     pub climax: ClimaxStmt,
     pub closing: ClosingStmt,
+}
+
+impl Program {
+    pub fn to_tree_string(&self) -> String {
+        let mut out = String::from("Program\n");
+        let items: [(&str, TreeNode<'_>); 4] = [
+            ("setting", TreeNode::Setting(&self.setting)),
+            ("waypoints", TreeNode::Waypoints(&self.waypoints)),
+            ("climax", TreeNode::Climax(&self.climax)),
+            ("closing", TreeNode::Closing(self.closing)),
+        ];
+
+        for (i, (label, node)) in items.iter().enumerate() {
+            let is_last = i + 1 == items.len();
+            node.fmt_tree(&mut out, "", is_last, label);
+        }
+        out
+    }
+}
+
+enum TreeNode<'a> {
+    Setting(&'a SettingStmt),
+    Waypoints(&'a [WaypointBlock]),
+    Waypoint(&'a WaypointBlock),
+    Sightings(&'a WaypointContinuation),
+    Sighting(&'a SightingStmt),
+    Bearing(&'a Bearing),
+    Step(&'a Step),
+    Climax(&'a ClimaxStmt),
+    Closing(ClosingStmt),
+}
+
+impl TreeNode<'_> {
+    fn fmt_tree(&self, out: &mut String, prefix: &str, is_last: bool, label: &str) {
+        let branch = if is_last { "└── " } else { "├── " };
+        let child_prefix = format!("{prefix}{}", if is_last { "    " } else { "│   " });
+
+        match self {
+            Self::Setting(s) => {
+                let _ = writeln!(
+                    out,
+                    "{prefix}{branch}{label}: SettingStmt (landing: {:?}, island: {:?} @{}:{})",
+                    s.landing, s.island_name, s.name_pos.line, s.name_pos.column
+                );
+            }
+            Self::Waypoints(list) => {
+                let _ = writeln!(out, "{prefix}{branch}{label} ({} items)", list.len());
+                for (i, wp) in list.iter().enumerate() {
+                    let wp_label = format!("[{i}] {:?}", wp.name);
+                    Self::Waypoint(wp).fmt_tree(out, &child_prefix, i + 1 == list.len(), &wp_label);
+                }
+            }
+            Self::Waypoint(wp) => {
+                let _ = writeln!(
+                    out,
+                    "{prefix}{branch}{label} @{}:{}",
+                    wp.name_pos.line, wp.name_pos.column
+                );
+                let has_sightings = wp.continuation.sightings().next().is_some();
+
+                Self::Bearing(&wp.bearing).fmt_tree(out, &child_prefix, !has_sightings, "bearing");
+                if has_sightings {
+                    Self::Sightings(&wp.continuation).fmt_tree(
+                        out,
+                        &child_prefix,
+                        true,
+                        "sightings",
+                    );
+                }
+            }
+            Self::Sightings(continuation) => {
+                let count = continuation.sightings().count();
+                let _ = writeln!(out, "{prefix}{branch}{label} ({count} items)");
+                for (i, s) in continuation.sightings().enumerate() {
+                    let s_label = format!("[{i}] {:?}", s.name);
+                    Self::Sighting(s).fmt_tree(out, &child_prefix, i + 1 == count, &s_label);
+                }
+            }
+            Self::Sighting(s) => {
+                let _ = writeln!(
+                    out,
+                    "{prefix}{branch}{label} @{}:{}",
+                    s.name_pos.line, s.name_pos.column
+                );
+                Self::Bearing(&s.bearing).fmt_tree(out, &child_prefix, true, "bearing");
+            }
+            Self::Bearing(b) => {
+                let _ = writeln!(out, "{prefix}{branch}{label}");
+                let has_second = b.second.is_some();
+                Self::Step(&b.first).fmt_tree(out, &child_prefix, !has_second, "first");
+                if let Some(second) = &b.second {
+                    Self::Step(second).fmt_tree(out, &child_prefix, true, "second");
+                }
+            }
+            Self::Step(step) => {
+                let unit = match step.unit {
+                    PaceUnit::Pace => "pace",
+                    PaceUnit::Paces => "paces",
+                };
+                let _ = writeln!(
+                    out,
+                    "{prefix}{branch}{label}: {} {} {:?} @{}:{}",
+                    step.paces, unit, step.direction, step.pos.line, step.pos.column
+                );
+            }
+            Self::Climax(c) => {
+                let _ = writeln!(out, "{prefix}{branch}{label}: ClimaxStmt");
+                Self::Bearing(&c.bearing).fmt_tree(out, &child_prefix, true, "bearing");
+            }
+            Self::Closing(c) => {
+                let _ = writeln!(out, "{prefix}{branch}{label}: {:?}", c);
+            }
+        }
+    }
 }

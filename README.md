@@ -23,6 +23,13 @@ and renders the resulting ASCII treasure chart. The
 [language specification](docs/SPEC.md) defines the scroll syntax and chart
 semantics.
 
+Pass `--tree` before or after the input path to print the parsed AST before the
+rendered chart:
+
+```bash
+cargo run -- --tree examples/treasure.arrr
+```
+
 
 ## Example Scroll & Output
 
@@ -116,7 +123,8 @@ integration test checks each input against its expected exit status and output.
 ## CLI Behavior
 
 - The program accepts exactly one input path:
-  `arrr-u-seeing-treasure <file.arrr>`.
+  `arrr-u-seeing-treasure [--tree] <file.arrr>`, with `--tree` also accepted
+  after the input path.
 - Success returns exit status `0`; invocation errors return `2`; file-read and
   processing errors return `1`.
 - Diagnostics are written to standard error. Source errors use the format

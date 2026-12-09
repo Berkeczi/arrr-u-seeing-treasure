@@ -73,6 +73,33 @@ fn renders_a_valid_scroll_from_the_cli() {
 }
 
 #[test]
+fn tree_option_prints_ast_before_rendered_chart() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("examples")
+        .join("treasure.arrr");
+    let expected_chart = include_str!("../examples/treasure.out");
+
+    for tree_first in [true, false] {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_arrr-u-seeing-treasure"));
+        if tree_first {
+            command.arg("--tree").arg(&path);
+        } else {
+            command.arg(&path).arg("--tree");
+        }
+        let output = command.output().unwrap();
+
+        assert!(output.status.success());
+        assert!(output.stderr.is_empty());
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        let tree = stdout.strip_suffix(expected_chart).unwrap();
+        assert!(tree.starts_with("Program\n"));
+        assert!(tree.contains("setting: SettingStmt"));
+        assert!(tree.contains("waypoints (2 items)"));
+        assert!(tree.ends_with('\n'));
+    }
+}
+
+#[test]
 fn default_scroll_matches_its_golden_output() {
     let input = include_str!("fixtures/default.arrr");
     let expected = include_str!("fixtures/default.out");
